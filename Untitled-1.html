@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ResellerAI — Smart Selling Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a38;
+    --accent: #ff6b35;
+    --accent2: #ffb347;
+    --green: #00e896;
+    --blue: #4d9fff;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --danger: #ff4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,107,53,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,107,53,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 1; }
+
+  /* Header */
+  header {
+    padding: 24px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .badge {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #000;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  /* API Config */
+  .api-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 28px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .api-bar label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .api-input {
+    flex: 1;
+    min-width: 200px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .api-input:focus { border-color: var(--accent); }
+
+  .api-status {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+  }
+  .api-status.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 5px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px 8px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+
+  .tab:hover:not(.active) { color: var(--text); background: var(--surface2); }
+
+  /* Panel */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title .icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    background: var(--surface2);
+  }
+
+  /* Upload Zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-zone:hover, .upload-zone.drag {
+    border-color: var(--accent);
+    background: rgba(255,107,53,0.04);
+  }
+
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+
+  .upload-icon { font-size: 36px; margin-bottom: 12px; }
+  .upload-text { font-size: 14px; color: var(--muted); }
+  .upload-text strong { color: var(--text); }
+
+  .preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .preview-item {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border: 1px solid var(--border);
+  }
+
+  .preview-item img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+
+  .preview-item .remove {
+    position: absolute; top: 4px; right: 4px;
+    background: rgba(0,0,0,0.7);
+    border: none; color: white; cursor: pointer;
+    width: 20px; height: 20px; border-radius: 50%;
+    font-size: 11px; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Text areas & inputs */
+  textarea, input[type=text], input[type=number], select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: vertical;
+  }
+
+  textarea:focus, input[type=text]:focus, input[type=number]:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  select option { background: var(--surface); }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .form-group { margin-bottom: 14px; }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 11px 22px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #000;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,107,53,0.3); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-green {
+    background: var(--green);
+    color: #000;
+  }
+
+  .btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 8px; }
+
+  /* Loading */
+  .loading {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 16px;
+    background: rgba(255,107,53,0.06);
+    border: 1px solid rgba(255,107,53,0.2);
+    border-radius: 10px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .loading.show { display: flex; }
+
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,107,53,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Result cards */
+  .result-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 16px;
+    animation: fadeUp 0.4s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+
+  .result-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .price-tag {
+    background: linear-gradient(135deg, var(--green), #00b894);
+    color: #000;
+    font-weight: 800;
+    font-size: 15px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .result-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .tag {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  .platform-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .platform-badge {
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .p-olx { background: #3a6186; color: white; }
+  .p-fb { background: #1877f2; color: white; }
+  .p-tg { background: #2aabee; color: white; }
+  .p-wa { background: #25d366; color: white; }
+
+  .listing-text {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-wrap;
+    margin-bottom: 10px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--text); }
+  .copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+  /* Analyzer */
+  .analyze-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  .analyze-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .analyze-name {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .score-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .score-bar {
+    flex: 1;
+    height: 5px;
+    background: var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .score-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    transition: width 1s ease;
+  }
+
+  .score-num {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 30px;
+    text-align: right;
+  }
+
+  .analyze-verdict {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .verdict-buy { color: var(--green); font-weight: 600; }
+  .verdict-skip { color: var(--danger); font-weight: 600; }
+  .verdict-medium { color: var(--accent2); font-weight: 600; }
+
+  /* Dashboard */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
+  .inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .inventory-table th {
+    text-align: left;
+    padding: 10px 14px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .inventory-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .inventory-table tr:hover td { background: rgba(255,107,53,0.03); }
+
+  .status-pill {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .status-active { background: rgba(0,232,150,0.15); color: var(--green); }
+  .status-sold { background: rgba(77,159,255,0.15); color: var(--blue); }
+  .status-pending { background: rgba(255,107,53,0.15); color: var(--accent); }
+
+  /* Leads */
+  .lead-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+  }
+
+  .lead-item:hover { border-color: var(--accent); }
+
+  .lead-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: #000;
+    flex-shrink: 0;
+  }
+
+  .lead-info { flex: 1; }
+  .lead-name { font-weight: 600; font-size: 14px; }
+  .lead-detail { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .lead-actions { display: flex; gap: 6px; }
+
+  /* Telegram section */
+  .tg-box {
+    background: rgba(42,171,238,0.08);
+    border: 1px solid rgba(42,171,238,0.25);
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 14px;
+  }
+
+  .tg-box .tg-title {
+    color: #2aabee;
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Notification */
+  .notif {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 13px;
+    z-index: 1000;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+    max-width: 300px;
+  }
+  .notif.show { transform: translateY(0); opacity: 1; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* Mobile */
+  @media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    .tab { font-size: 11px; padding: 8px 4px; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-inner">
+      <div class="logo">Reseller<span>AI</span> <span style="font-size:13px;color:var(--muted);font-weight:400;">by Anant</span></div>
+      <div class="badge">BETA</div>
+    </div>
+  </header>
+
+  <!-- API Config -->
+  <div class="api-bar">
+    <label>🔑 Claude API Key:</label>
+    <input type="text" class="api-input" id="apiKey" placeholder="sk-ant-..." style="flex:2">
+    <label>🤖 Gemini Key (optional):</label>
+    <input type="text" class="api-input" id="geminiKey" placeholder="AIza...">
+    <div class="api-status" id="apiStatus"></div>
+    <button class="btn btn-secondary btn-sm" onclick="saveKeys()">Save</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('listing')" id="tab-listing">📸 Listing</button>
+    <button class="tab" onclick="switchTab('analyzer')" id="tab-analyzer">🔍 Analyzer</button>
+    <button class="tab" onclick="switchTab('dashboard')" id="tab-dashboard">📊 Dashboard</button>
+    <button class="tab" onclick="switchTab('leads')" id="tab-leads">🎯 Leads</button>
+  </div>
+
+  <!-- LISTING PANEL -->
+  <div class="panel active" id="panel-listing">
+    <div class="card">
+      <div class="card-title"><div class="icon">📸</div> Item Photo & Details</div>
+
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotos(this)">
+        <div class="upload-icon">📦</div>
+        <div class="upload-text"><strong>Click or drag photos here</strong><br>Item ki photo upload karo</div>
+        <div class="preview-grid" id="previewGrid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="icon">✏️</div> Item Info</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Item Name / Description</label>
+          <input type="text" id="itemName" placeholder="e.g. Samsung A52 phone cover, Ceiling fan, etc.">
+        </div>
+        <div class="form-group">
+          <label>Buying Price (₹)</label>
+          <input type="number" id="buyPrice" placeholder="0">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Condition</label>
+          <select id="condition">
+            <option value="new">New / Brand New</option>
+            <option value="like-new">Like New (barely used)</option>
+            <option value="good">Good Condition</option>
+            <option value="used">Used</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="category">
+            <option value="electronics">📱 Electronics</option>
+            <option value="mobiles">📲 Mobile Accessories</option>
+            <option value="clothing">👕 Clothing</option>
+            <option value="appliances">🏠 Home Appliances</option>
+            <option value="furniture">🛋️ Furniture</option>
+            <option value="other">📦 Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Extra Details (optional)</label>
+        <textarea id="extraDetails" rows="2" placeholder="Brand, model, size, color, any defects..."></textarea>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="generateListing()">
+          <span>✨</span> Generate Listing
+        </button>
+        <button class="btn btn-secondary" onclick="clearListing()">Clear</button>
+      </div>
+
+      <div class="loading" id="listingLoader">
+        <div class="spinner"></div>
+        AI listing bana raha hai...
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div id="listingResult"></div>
+  </div>
+
+  <!-- ANALYZER PANEL -->
+  <div class="panel" id="panel-analyzer">
+    <div class="card">
+      <div class="card-title"><div class="icon">🔍</div> Item List Analyzer</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Jo bhi saman available hai, uski list paste karo — AI batayega kya uthao, kya skip karo</p>
+
+      <div class="form-group">
+        <label>Item List (ek line mein ek item)</label>
+        <textarea id="analyzeInput" rows="8" placeholder="Samsung phone cover&#10;Ceiling fan&#10;Old clothes&#10;Smart TV&#10;Bluetooth speaker&#10;Pressure cooker&#10;..."></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Your Location / City</label>
+          <input type="text" id="analyzeCity" placeholder="e.g. Delhi, Mumbai, Pune">
+        </div>
+        <div class="form-group">
+          <label>Budget per item (₹ max)</label>
+          <input type="number" id="analyzeBudget" placeholder="500">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="analyzeItems()">
+        <span>🔍</span> Analyze Items
+      </button>
+
+      <div class="loading" id="analyzeLoader">
+        <div class="spinner"></div>
+        Market analysis chal raha hai...
+      </div>
+    </div>
+
+    <div id="analyzeResult"></div>
+  </div>
+
+  <!-- DASHBOARD PANEL -->
+  <div class="panel" id="panel-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-val" id="stat-listed">0</div>
+        <div class="stat-label">Listed Items</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-sold">0</div>
+        <div class="stat-label">Items Sold</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-profit">₹0</div>
+        <div class="stat-label">Total Profit</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-pending">0</div>
+        <div class="stat-label">Pending Leads</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:8px;"><div class="icon">📋</div> Inventory</div>
+        <button class="btn btn-secondary btn-sm" onclick="showAddItem()">+ Add Item</button>
+      </div>
+
+      <div id="addItemForm" style="display:none;margin-bottom:16px;">
+        <div class="form-row">
+          <input type="text" id="newItemName" placeholder="Item name">
+          <input type="number" id="newItemBuy" placeholder="Buy price ₹">
+        </div>
+        <div class="form-row">
+          <input type="number" id="newItemSell" placeholder="Sell price ₹">
+          <select id="newItemStatus">
+            <option value="active">Active (Listed)</option>
+            <option value="sold">Sold</option>
+            <option value="pending">Pending</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addItemToInventory()">Add</button>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('addItemForm').style.display='none'">Cancel</button>
+      </div>
+
+      <div id="inventoryContainer">
+        <div class="empty-state">
+          <div class="empty-icon">📦</div>
+          <p>Koi item nahi hai abhi.<br>Listing tab se generate karo ya manually add karo.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADS PANEL -->
+  <div class="panel" id="panel-leads">
+    <div class="card">
+      <div class="card-title"><div class="icon">🎯</div> Lead Sources — Kahan se lao buyers</div>
+
+      <div style="display:grid;gap:10px;">
+        <div class="analyze-item">
+          <div class="analyze-header">
+            <span class="analyze-name">📘 Facebook Marketplace</span>
+            <span class="verdict-buy">⭐ Best</span>
+          </div>
+          <div class="analyze-verdict">Free listing, local buyers milenge. Categories: Electronics, Home items. Post karo: subah 9-11am ya sham 6-9pm</div>
+        </div>
+        <div class="analyze-item">
+          <div class="analyze-header">
+            <span class="analyze-name">📦 OLX India</span>
+            <span class="verdict-buy">⭐ High</span>
+          </div>
+          <div class="analyze-verdict">Electronics ke liye best platform India mein. Free listings available. Mobile app se easy post.</div>
+        </div>
+        <div class="analyze-item">
+          <div class="analyze-header">
+            <span class="analyze-name">💬 Telegram Channel</span>
+            <span class="verdict-buy">⭐ Fast</span>
+          </div>
+          <div class="analyze-verdict">Apna channel banao, daily listings post karo. Friends ko share karwao. Free & zero cost.</div>
+        </div>
+        <div class="analyze-item">
+          <div class="analyze-header">
+            <span class="analyze-name">📱 WhatsApp Status/Groups</span>
+            <span class="verdict-medium">📈 Good</span>
+          </div>
+          <div class="analyze-verdict">Existing contacts se shuru karo. Local colony/mohalla groups mein post karo.</div>
+        </div>
+        <div class="analyze-item">
+          <div class="analyze-header">
+            <span class="analyze-name">🛍️ Meesho / Glowroad</span>
+            <span class="verdict-medium">📈 Growing</span>
+          </div>
+          <div class="analyze-verdict">Clothing aur accessories ke liye. Reseller account free mein banta hai.</div>
+        </div>
+        <div class="analyze-item">
+          <div class="analyze-header">
+            <span class="analyze-name">🏙️ Local Housing/NoBroker Groups</span>
+            <span class="verdict-medium">💡 Try</span>
+          </div>
+          <div class="analyze-verdict">Apni society ya area ke Facebook/WhatsApp groups. Furniture, appliances ke liye perfect.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="icon">📞</div> Lead Tracker</div>
+      <div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;">
+        <input type="text" id="leadName" placeholder="Buyer name" style="flex:1;min-width:120px;">
+        <input type="text" id="leadItem" placeholder="Item interested in" style="flex:1;min-width:120px;">
+        <input type="text" id="leadContact" placeholder="Phone/WhatsApp" style="flex:1;min-width:120px;">
+        <button class="btn btn-primary btn-sm" onclick="addLead()">Add Lead</button>
+      </div>
+      <div id="leadsList">
+        <div class="empty-state">
+          <div class="empty-icon">🎯</div>
+          <p>Koi lead nahi abhi. Upar add karo ya platforms se aane do.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="icon">💡</div> AI Lead Tips — Abhi kya karo</div>
+      <button class="btn btn-primary" onclick="getLeadTips()" style="margin-bottom:14px;">
+        <span>🤖</span> Get AI Tips
+      </button>
+      <div class="loading" id="tipsLoader">
+        <div class="spinner"></div>
+        Tips generate ho rahi hain...
+      </div>
+      <div id="tipsResult"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Notification -->
+<div class="notif" id="notif"></div>
+
+<script>
+// ============ STATE ============
+let inventory = JSON.parse(localStorage.getItem('rAI_inventory') || '[]');
+let leads = JSON.parse(localStorage.getItem('rAI_leads') || '[]');
+let uploadedImages = [];
+
+// ============ INIT ============
+document.addEventListener('DOMContentLoaded', () => {
+  const savedKey = localStorage.getItem('rAI_apiKey');
+  const savedGemini = localStorage.getItem('rAI_geminiKey');
+  if (savedKey) {
+    document.getElementById('apiKey').value = savedKey;
+    document.getElementById('apiStatus').classList.add('ok');
+  }
+  if (savedGemini) document.getElementById('geminiKey').value = savedGemini;
+  renderInventory();
+  renderLeads();
+  updateStats();
+});
+
+// ============ KEYS ============
+function saveKeys() {
+  const key = document.getElementById('apiKey').value.trim();
+  const gKey = document.getElementById('geminiKey').value.trim();
+  if (key) {
+    localStorage.setItem('rAI_apiKey', key);
+    document.getElementById('apiStatus').classList.add('ok');
+    showNotif('✅ API keys saved!');
+  } else {
+    showNotif('❌ Claude API key required');
+  }
+  if (gKey) localStorage.setItem('rAI_geminiKey', gKey);
+}
+
+function getApiKey() {
+  return document.getElementById('apiKey').value.trim() || localStorage.getItem('rAI_apiKey') || '';
+}
+
+// ============ TABS ============
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ============ PHOTOS ============
+function handlePhotos(input) {
+  const files = Array.from(input.files);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      uploadedImages.push({ name: file.name, data: e.target.result, base64: e.target.result.split(',')[1] });
+      renderPreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderPreviews() {
+  const grid = document.getElementById('previewGrid');
+  grid.innerHTML = uploadedImages.map((img, i) => `
+    <div class="preview-item">
+      <img src="${img.data}" alt="item">
+      <button class="remove" onclick="removeImage(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeImage(i) {
+  uploadedImages.splice(i, 1);
+  renderPreviews();
+}
+
+// ============ GENERATE LISTING ============
+async function generateListing() {
+  const key = getApiKey();
+  if (!key) { showNotif('❌ Claude API key add karo pehle!'); return; }
+
+  const itemName = document.getElementById('itemName').value.trim();
+  const buyPrice = document.getElementById('buyPrice').value;
+  const condition = document.getElementById('condition').value;
+  const category = document.getElementById('category').value;
+  const extra = document.getElementById('extraDetails').value.trim();
+
+  if (!itemName && uploadedImages.length === 0) {
+    showNotif('❌ Item name ya photo daal do!');
+    return;
+  }
+
+  const loader = document.getElementById('listingLoader');
+  const resultDiv = document.getElementById('listingResult');
+  loader.classList.add('show');
+  resultDiv.innerHTML = '';
+
+  const prompt = `You are a smart reselling AI agent for Indian marketplace. Generate a complete product listing.
+
+Item: ${itemName || 'See image'}
+Category: ${category}
+Condition: ${condition}
+Buy Price: ₹${buyPrice || 'unknown'}
+Extra details: ${extra || 'none'}
+
+Generate a JSON response ONLY (no markdown, no backticks) with this exact structure:
+{
+  "item_name": "Full product name",
+  "sell_price": number (suggested sell price in INR, profitable but competitive),
+  "min_price": number (minimum acceptable price),
+  "profit_estimate": number,
+  "title_olx": "OLX listing title (max 60 chars, Hindi ok)",
+  "title_fb": "Facebook Marketplace title",
+  "description_hindi": "2-3 line description in Hindi for WhatsApp/Status",
+  "description_english": "Full description for OLX/Facebook (3-4 lines)",
+  "tags": ["tag1", "tag2", "tag3", "tag4"],
+  "best_platforms": ["OLX", "Facebook Marketplace", "WhatsApp", "Telegram"],
+  "tips": "One selling tip for this specific item in Hinglish",
+  "telegram_post": "Ready-to-post Telegram message with emojis and price"
+}`;
+
+  try {
+    const messages = [{
+      role: 'user',
+      content: uploadedImages.length > 0
+        ? [
+            ...uploadedImages.slice(0,2).map(img => ({
+              type: 'image',
+              source: { type: 'base64', media_type: 'image/jpeg', data: img.base64 }
+            })),
+            { type: 'text', text: prompt }
+          ]
+        : prompt
+    }];
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: 'claude-opus-4-5', max_tokens: 1000, messages })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const text = data.content[0].text;
+    const clean = text.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(clean);
+
+    renderListingResult(result, buyPrice);
+    saveToInventory(result, buyPrice);
+
+  } catch (err) {
+    resultDiv.innerHTML = `<div class="result-card" style="border-color:var(--danger)">
+      <div style="color:var(--danger)">❌ Error: ${err.message}</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:6px;">Check your API key aur internet connection</div>
+    </div>`;
+  } finally {
+    loader.classList.remove('show');
+  }
+}
+
+function renderListingResult(r, buyPrice) {
+  const profit = r.profit_estimate || (r.sell_price - (parseInt(buyPrice) || 0));
+  const profitColor = profit > 0 ? 'var(--green)' : 'var(--danger)';
+
+  document.getElementById('listingResult').innerHTML = `
+    <div class="result-card">
+      <div class="result-header">
+        <div>
+          <div class="result-title">${r.item_name}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">
+            Profit: <span style="color:${profitColor};font-weight:700;">₹${profit}</span>
+            ${buyPrice ? ` (Buy: ₹${buyPrice})` : ''}
+          </div>
+        </div>
+        <div class="price-tag">₹${r.sell_price}</div>
+      </div>
+
+      <div class="tags">
+        ${(r.tags||[]).map(t => `<span class="tag">${t}</span>`).join('')}
+      </div>
+
+      <div class="platform-badges">
+        ${(r.best_platforms||[]).map(p => {
+          const cls = p.toLowerCase().includes('olx') ? 'p-olx' :
+                      p.toLowerCase().includes('face') ? 'p-fb' :
+                      p.toLowerCase().includes('tele') ? 'p-tg' : 'p-wa';
+          return `<span class="platform-badge ${cls}">${p}</span>`;
+        }).join('')}
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500;">📦 OLX Title</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="flex:1;background:var(--bg);padding:8px 12px;border-radius:8px;font-size:13px;border:1px solid var(--border);">${r.title_olx}</div>
+          <button class="copy-btn" onclick="copyText('${encodeURIComponent(r.title_olx)}', this)">📋 Copy</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500;">📝 English Description</div>
+        <div class="listing-text">${r.description_english}</div>
+        <button class="copy-btn" onclick="copyText('${encodeURIComponent(r.description_english)}', this)">📋 Copy</button>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500;">🇮🇳 Hindi Description (WhatsApp)</div>
+        <div class="listing-text">${r.description_hindi}</div>
+        <button class="copy-btn" onclick="copyText('${encodeURIComponent(r.description_hindi)}', this)">📋 Copy</button>
+      </div>
+
+      <div class="tg-box">
+        <div class="tg-title">📨 Telegram Post (Ready to use)</div>
+        <div class="listing-text" style="font-size:12px;">${r.telegram_post}</div>
+        <button class="copy-btn" onclick="copyText('${encodeURIComponent(r.telegram_post)}', this)" style="color:#2aabee;border-color:#2aabee;">📋 Copy for Telegram</button>
+      </div>
+
+      <div style="margin-top:14px;padding:12px;background:rgba(255,107,53,0.06);border-radius:8px;font-size:12px;color:var(--accent);">
+        💡 <strong>Tip:</strong> ${r.tips}
+      </div>
+
+      <div style="margin-top:12px;font-size:12px;color:var(--muted);">
+        Min acceptable: <strong style="color:var(--text);">₹${r.min_price}</strong> — isse neeche mat jao
+      </div>
+    </div>
+  `;
+}
+
+function copyText(encodedText, btn) {
+  navigator.clipboard.writeText(decodeURIComponent(encodedText));
+  btn.textContent = '✅ Copied!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = '📋 Copy'; btn.classList.remove('copied'); }, 2000);
+}
+
+function clearListing() {
+  uploadedImages = [];
+  renderPreviews();
+  document.getElementById('itemName').value = '';
+  document.getElementById('buyPrice').value = '';
+  document.getElementById('extraDetails').value = '';
+  document.getElementById('listingResult').innerHTML = '';
+}
+
+// ============ ANALYZER ============
+async function analyzeItems() {
+  const key = getApiKey();
+  if (!key) { showNotif('❌ Claude API key add karo!'); return; }
+
+  const list = document.getElementById('analyzeInput').value.trim();
+  if (!list) { showNotif('❌ Item list paste karo!'); return; }
+
+  const city = document.getElementById('analyzeCity').value || 'India';
+  const budget = document.getElementById('analyzeBudget').value || '500';
+
+  const loader = document.getElementById('analyzeLoader');
+  const resultDiv = document.getElementById('analyzeResult');
+  loader.classList.add('show');
+  resultDiv.innerHTML = '';
+
+  const prompt = `You are a smart reselling market analyzer for India.
+
+Location: ${city}
+Budget per item: ₹${budget}
+Item list:
+${list}
+
+Analyze each item for reselling potential. Return ONLY JSON array (no markdown):
+[
+  {
+    "item": "item name",
+    "score": 85,
+    "verdict": "BUY",
+    "buy_price": 200,
+    "sell_price": 450,
+    "profit": 250,
+    "demand": "High",
+    "platform": "OLX",
+    "reason": "short reason in Hinglish why buy/skip"
+  }
+]
+
+Verdicts: "BUY" (score>70), "MAYBE" (40-70), "SKIP" (<40)
+Score based on: demand, profit margin, competition, ease of selling`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 1500,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const text = data.content[0].text;
+    const clean = text.replace(/```json|```/g, '').trim();
+    const items = JSON.parse(clean);
+
+    const sorted = items.sort((a,b) => b.score - a.score);
+
+    resultDiv.innerHTML = `
+      <div class="card">
+        <div class="card-title"><div class="icon">📊</div> Analysis Results — ${sorted.length} items</div>
+        <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--green);">✅ Buy: ${sorted.filter(i=>i.verdict==='BUY').length}</span>
+          <span style="font-size:12px;color:var(--accent2);">🤔 Maybe: ${sorted.filter(i=>i.verdict==='MAYBE').length}</span>
+          <span style="font-size:12px;color:var(--danger);">❌ Skip: ${sorted.filter(i=>i.verdict==='SKIP').length}</span>
+          <span style="font-size:12px;color:var(--blue);">💰 Best potential profit: ₹${Math.max(...sorted.map(i=>i.profit||0))}</span>
+        </div>
+        ${sorted.map(item => `
+          <div class="analyze-item">
+            <div class="analyze-header">
+              <span class="analyze-name">${item.item}</span>
+              <span class="verdict-${item.verdict === 'BUY' ? 'buy' : item.verdict === 'SKIP' ? 'skip' : 'medium'}">
+                ${item.verdict === 'BUY' ? '✅ BUY' : item.verdict === 'SKIP' ? '❌ SKIP' : '🤔 MAYBE'}
+              </span>
+            </div>
+            <div class="score-bar-wrap">
+              <div class="score-bar"><div class="score-fill" style="width:${item.score}%"></div></div>
+              <span class="score-num">${item.score}</span>
+            </div>
+            <div style="display:flex;gap:12px;font-size:12px;margin-bottom:6px;flex-wrap:wrap;">
+              <span>Buy: <strong style="color:var(--text);">₹${item.buy_price || '-'}</strong></span>
+              <span>Sell: <strong style="color:var(--green);">₹${item.sell_price || '-'}</strong></span>
+              <span>Profit: <strong style="color:var(--accent);">₹${item.profit || '-'}</strong></span>
+              <span>📍 ${item.platform || 'OLX'}</span>
+              <span>📈 ${item.demand || '-'}</span>
+            </div>
+            <div class="analyze-verdict">${item.reason}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+  } catch(err) {
+    resultDiv.innerHTML = `<div class="result-card" style="border-color:var(--danger)"><div style="color:var(--danger)">❌ ${err.message}</div></div>`;
+  } finally {
+    loader.classList.remove('show');
+  }
+}
+
+// ============ INVENTORY ============
+function saveToInventory(result, buyPrice) {
+  const item = {
+    id: Date.now(),
+    name: result.item_name,
+    buyPrice: parseInt(buyPrice) || 0,
+    sellPrice: result.sell_price,
+    profit: result.profit_estimate || (result.sell_price - (parseInt(buyPrice)||0)),
+    status: 'active',
+    date: new Date().toLocaleDateString('en-IN')
+  };
+  inventory.push(item);
+  localStorage.setItem('rAI_inventory', JSON.stringify(inventory));
+  renderInventory();
+  updateStats();
+}
+
+function showAddItem() {
+  const f = document.getElementById('addItemForm');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+
+function addItemToInventory() {
+  const name = document.getElementById('newItemName').value.trim();
+  if (!name) return;
+  const buyP = parseInt(document.getElementById('newItemBuy').value) || 0;
+  const sellP = parseInt(document.getElementById('newItemSell').value) || 0;
+  inventory.push({
+    id: Date.now(),
+    name,
+    buyPrice: buyP,
+    sellPrice: sellP,
+    profit: sellP - buyP,
+    status: document.getElementById('newItemStatus').value,
+    date: new Date().toLocaleDateString('en-IN')
+  });
+  localStorage.setItem('rAI_inventory', JSON.stringify(inventory));
+  renderInventory();
+  updateStats();
+  document.getElementById('addItemForm').style.display = 'none';
+  document.getElementById('newItemName').value = '';
+}
+
+function updateItemStatus(id, status) {
+  const item = inventory.find(i => i.id == id);
+  if (item) {
+    item.status = status;
+    localStorage.setItem('rAI_inventory', JSON.stringify(inventory));
+    renderInventory();
+    updateStats();
+  }
+}
+
+function deleteItem(id) {
+  inventory = inventory.filter(i => i.id != id);
+  localStorage.setItem('rAI_inventory', JSON.stringify(inventory));
+  renderInventory();
+  updateStats();
+}
+
+function renderInventory() {
+  const container = document.getElementById('inventoryContainer');
+  if (!inventory.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><p>Koi item nahi. Listing tab se add karo.</p></div>`;
+    return;
+  }
+  container.innerHTML = `
+    <table class="inventory-table">
+      <thead><tr>
+        <th>Item</th><th>Buy</th><th>Sell</th><th>Profit</th><th>Status</th><th>Action</th>
+      </tr></thead>
+      <tbody>
+        ${inventory.map(item => `
+          <tr>
+            <td><strong>${item.name}</strong><br><span style="font-size:11px;color:var(--muted)">${item.date}</span></td>
+            <td>₹${item.buyPrice}</td>
+            <td>₹${item.sellPrice}</td>
+            <td style="color:${item.profit > 0 ? 'var(--green)' : 'var(--danger)'}">₹${item.profit}</td>
+            <td>
+              <select onchange="updateItemStatus(${item.id}, this.value)" style="padding:4px 8px;font-size:11px;border-radius:6px;">
+                <option value="active" ${item.status==='active'?'selected':''}>Active</option>
+                <option value="sold" ${item.status==='sold'?'selected':''}>Sold</option>
+                <option value="pending" ${item.status==='pending'?'selected':''}>Pending</option>
+              </select>
+            </td>
+            <td><button onclick="deleteItem(${item.id})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px;">🗑️</button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function updateStats() {
+  document.getElementById('stat-listed').textContent = inventory.filter(i=>i.status==='active').length;
+  document.getElementById('stat-sold').textContent = inventory.filter(i=>i.status==='sold').length;
+  const totalProfit = inventory.filter(i=>i.status==='sold').reduce((sum,i) => sum + (i.profit||0), 0);
+  document.getElementById('stat-profit').textContent = '₹' + totalProfit;
+  document.getElementById('stat-pending').textContent = leads.filter(l=>l.status==='open').length;
+}
+
+// ============ LEADS ============
+function addLead() {
+  const name = document.getElementById('leadName').value.trim();
+  const item = document.getElementById('leadItem').value.trim();
+  const contact = document.getElementById('leadContact').value.trim();
+  if (!name) return;
+  leads.push({ id: Date.now(), name, item, contact, status: 'open', date: new Date().toLocaleDateString('en-IN') });
+  localStorage.setItem('rAI_leads', JSON.stringify(leads));
+  renderLeads();
+  updateStats();
+  document.getElementById('leadName').value = '';
+  document.getElementById('leadItem').value = '';
+  document.getElementById('leadContact').value = '';
+}
+
+function closeLead(id) {
+  const l = leads.find(i=>i.id==id);
+  if(l) { l.status = 'closed'; localStorage.setItem('rAI_leads', JSON.stringify(leads)); renderLeads(); updateStats(); }
+}
+
+function deleteLead(id) {
+  leads = leads.filter(i=>i.id!=id);
+  localStorage.setItem('rAI_leads', JSON.stringify(leads));
+  renderLeads();
+  updateStats();
+}
+
+function renderLeads() {
+  const container = document.getElementById('leadsList');
+  if (!leads.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">🎯</div><p>Koi lead nahi abhi.</p></div>`;
+    return;
+  }
+  container.innerHTML = leads.map(lead => `
+    <div class="lead-item" style="${lead.status==='closed'?'opacity:0.5':''}">
+      <div class="lead-avatar">${lead.name[0].toUpperCase()}</div>
+      <div class="lead-info">
+        <div class="lead-name">${lead.name} ${lead.status==='closed'?'<span style="color:var(--green);font-size:11px;">✅ Closed</span>':''}</div>
+        <div class="lead-detail">${lead.item || 'Item not specified'} · ${lead.contact || 'No contact'} · ${lead.date}</div>
+      </div>
+      <div class="lead-actions">
+        ${lead.status==='open' ? `<button class="btn btn-green btn-sm" onclick="closeLead(${lead.id})">✅ Close</button>` : ''}
+        <button class="btn btn-secondary btn-sm" onclick="deleteLead(${lead.id})">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ============ AI TIPS ============
+async function getLeadTips() {
+  const key = getApiKey();
+  if (!key) { showNotif('❌ API key add karo!'); return; }
+
+  const loader = document.getElementById('tipsLoader');
+  const resultDiv = document.getElementById('tipsResult');
+  loader.classList.add('show');
+
+  const inventoryInfo = inventory.slice(0,5).map(i=>i.name).join(', ') || 'general items';
+  const leadsCount = leads.filter(l=>l.status==='open').length;
+
+  const prompt = `You are a reselling coach for an Indian college student selling items online.
+Current inventory: ${inventoryInfo}
+Open leads: ${leadsCount}
+
+Give 5 actionable tips in Hinglish (Hindi+English mix) to get more buyers and close deals faster. Keep each tip to 2 lines max. Format as numbered list. Be practical and specific to India market.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 600,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const text = data.content[0].text;
+    resultDiv.innerHTML = `
+      <div class="result-card" style="margin-top:0;">
+        <div style="font-size:13px;line-height:1.9;color:var(--text);">${text.replace(/\n/g,'<br>')}</div>
+      </div>
+    `;
+  } catch(err) {
+    resultDiv.innerHTML = `<div style="color:var(--danger);font-size:13px;">❌ ${err.message}</div>`;
+  } finally {
+    loader.classList.remove('show');
+  }
+}
+
+// ============ NOTIFICATION ============
+function showNotif(msg) {
+  const el = document.getElementById('notif');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// Drag and drop
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+zone.addEventListener('drop', e => {
+  e.preventDefault();
+  zone.classList.remove('drag');
+  const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      uploadedImages.push({ name: file.name, data: ev.target.result, base64: ev.target.result.split(',')[1] });
+      renderPreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+});
+</script>
+</body>
+</html>
